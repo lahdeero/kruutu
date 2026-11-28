@@ -5,12 +5,12 @@
 
 Switch between display setups fast.
 
-Screens: DP-1, DVI-D-1, HDMI-A-1
+Screens: DP-2 (AOC Q27G42XE, 2560x1440), DP-3 (ROG PG279Q, 2560x1440), HDMI-A-1 (Samsung S90D)
 
-1. DVI-D-1, DP-1 (extend). DP-1 Is main display on right hand side
-2. DP-1, HDMI-A-1 (mirror)
-3. DP-1
-4. HDMI-A-1, DVI-D-1, DP-1. HDMI-A-1 left side, DVI-D-1 middle and HDMI-A-1 right
+1. DP-2 + DP-3 (extend), with DP-3 on the right
+2. DP-3 + HDMI-A-1 (mirror)
+3. DP-3 only
+4. HDMI-A-1 + DP-2 + DP-3 (extend, left to right)
 
 ## Requirements
 

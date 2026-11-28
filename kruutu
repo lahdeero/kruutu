@@ -5,7 +5,7 @@ ANALOG_SINK="alsa_output.pci-0000_0b_00.3.analog-stereo"
 
 # Current display mapping:
 # DP-3     = main monitor (ROG PG279Q, 2560x1440@144)
-# DP-2     = secondary monitor (1920x1080@60)
+# DP-2     = secondary monitor (AOC Q27G42XE, 2560x1440@180)
 # HDMI-A-1 = TV (S90D)
 #
 # Known mode IDs:
@@ -137,7 +137,7 @@ case "$1" in
             output.DP-2.enable \
             output.DP-2.position.0,0 \
             output.DP-3.enable \
-            output.DP-3.position.1920,0 \
+            output.DP-3.position.2560,0 \
             output.DP-3.primary
 
         disabletv
@@ -197,7 +197,7 @@ case "$1" in
             output.DP-2.enable \
             output.DP-2.position.2560,0 \
             output.DP-3.enable \
-            output.DP-3.position.4480,0 \
+            output.DP-3.position.5120,0 \
             output.DP-3.primary
 
         set_panel_hiding none
