@@ -13,8 +13,8 @@ ANALOG_SINK="alsa_output.pci-0000_0b_00.3.analog-stereo"
 #   2  = 2560x1440@144
 #
 # HDMI-A-1:
-#   36 = 2560x1440@59.95
-#   39 = 1920x1080@60.00
+#   51 = 2560x1440@59.95
+#   54 = 1920x1080@60.00
 
 errormsg="Invalid usage. Use $0 {1,2,3,4}. For example: $0 2"
 
@@ -154,7 +154,7 @@ case "$1" in
         # first reliably resets the link.
         kscreen-doctor \
             output.HDMI-A-1.enable \
-            output.HDMI-A-1.mode.39 \
+            output.HDMI-A-1.mode.54 \
             output.HDMI-A-1.position.0,0
 
         sleep 1
@@ -162,7 +162,7 @@ case "$1" in
         # Switch the TV to 1440p and put the main monitor at the same
         # position, giving us the mirrored desktop.
         kscreen-doctor \
-            output.HDMI-A-1.mode.36 \
+            output.HDMI-A-1.mode.51 \
             output.HDMI-A-1.position.0,0 \
             output.DP-3.enable \
             output.DP-3.mode.2 \
