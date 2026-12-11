@@ -8,13 +8,8 @@ ANALOG_SINK="alsa_output.pci-0000_0a_00.4.analog-stereo"
 # DP-2     = secondary monitor (AOC Q27G42XE, 2560x1440@180)
 # HDMI-A-1 = TV (S90D)
 #
-# Known mode IDs:
-# DP-3:
-#   2  = 2560x1440@144
-#
-# HDMI-A-1:
-#   51 = 2560x1440@59.95
-#   54 = 1920x1080@60.00
+# Mode IDs are assigned dynamically by KScreen, so resolve the TV modes at
+# runtime rather than keeping IDs from a previous display session.
 
 errormsg="Invalid usage. Use $0 {1,2,3,4}. For example: $0 2"
 
@@ -32,7 +27,7 @@ find_profile() {
             }
 
             target && /Part of profile\(s\):/ {
-                if (match($0, /output\\?:hdmi-stereo(-extra[0-9]+)?/)) {
+                if (match($0, /output:hdmi-stereo(-extra[0-9]+)?/)) {
                     profile = substr($0, RSTART, RLENGTH)
                     gsub(/\\:/, ":", profile)
                     print profile
@@ -89,7 +84,7 @@ tvsound() {
         if [ -n "$profile" ] &&
             pactl set-card-profile "$CARD" "$profile" 2>/dev/null; then
 
-            sink="alsa_output.pci-0000_09_00.1.${profile#output:}"
+            sink="alsa_output.${CARD#alsa_card.}.${profile#output:}"
 
             if pactl list short sinks |
                 awk -v sink="$sink" '$2 == sink { found=1 } END { exit !found }'; then
@@ -118,6 +113,34 @@ computersound() {
 disabletv() {
     echo "Disabling TV (HDMI-A-1)"
     kscreen-doctor output.HDMI-A-1.disable >/dev/null 2>&1 || true
+}
+
+find_mode_id() {
+    local output="$1"
+    local resolution="$2"
+    local refresh="$3"
+
+    kscreen-doctor -o | awk -v output="$output" -v resolution="$resolution" -v refresh="$refresh" '
+        /^Output:/ {
+            target = ($3 == output)
+        }
+        target {
+            for (i = 1; i <= NF; i++) {
+                if ($i ~ /^[0-9]+:/) {
+                    id = $i
+                    sub(/:.*/, "", id)
+                    mode = $i
+                    sub(/^[0-9]+:/, "", mode)
+                    if (mode == "" && i < NF) mode = $(i + 1)
+                    gsub(/[*!]/, "", mode)
+                    if (mode ~ ("^" resolution "@" refresh "([.]|$)")) {
+                        print id
+                        exit
+                    }
+                }
+            }
+        }
+    '
 }
 
 set_panel_hiding() {
@@ -149,12 +172,34 @@ case "$1" in
         echo "Main + TV (mirrored)"
         echo "Preparing TV HDMI connection"
 
+        # Enabling the TV can make its modes appear in KScreen's output list.
+        kscreen-doctor output.HDMI-A-1.enable
+        # Turn off the secondary display as soon as option 2 is selected,
+        # even if TV mode discovery needs another moment.
+        kscreen-doctor output.DP-2.disable
+        tvsound
+        sleep 1
+
+        for attempt in {1..10}; do
+            mode_1080=$(find_mode_id HDMI-A-1 1920x1080 60)
+            mode_1440=$(find_mode_id HDMI-A-1 2560x1440 59)
+            if [ -n "$mode_1080" ] && [ -n "$mode_1440" ]; then
+                break
+            fi
+            sleep 0.5
+        done
+        if [ -z "$mode_1080" ] || [ -z "$mode_1440" ]; then
+            echo "Could not find the required TV modes (1920x1080@60 and 2560x1440@59)"
+            echo "KScreen output at failure:"
+            kscreen-doctor -o
+            exit 1
+        fi
+
         # The S90D sometimes rejects the desired resolution after the
         # HDMI connection has been initialized. Switching it to 1080p60
         # first reliably resets the link.
         kscreen-doctor \
-            output.HDMI-A-1.enable \
-            output.HDMI-A-1.mode.54 \
+            output.HDMI-A-1.mode."$mode_1080" \
             output.HDMI-A-1.position.0,0
 
         sleep 1
@@ -162,7 +207,7 @@ case "$1" in
         # Switch the TV to 1440p and put the main monitor at the same
         # position, giving us the mirrored desktop.
         kscreen-doctor \
-            output.HDMI-A-1.mode.51 \
+            output.HDMI-A-1.mode."$mode_1440" \
             output.HDMI-A-1.position.0,0 \
             output.DP-3.enable \
             output.DP-3.mode.2 \
@@ -171,7 +216,6 @@ case "$1" in
             output.DP-2.disable
 
         set_panel_hiding autohide
-        tvsound
         ;;
 
     3)
